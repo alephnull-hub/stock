@@ -158,7 +158,7 @@ def main():
         y, m = int(b["date"][:4]), int(b["date"][5:7])
         p = f"{y} {'상' if m <= 6 else '하'}반기"
         per[p]["posts"] += 1
-        per[p][b["verdict"]] += 1
+        per[p][b["verdict"].replace(" ", "")] += 1  # "일부 반영" 표기도 함께 센다
         o = re.match(r"(적중|부분적중|빗나감)", b["outcome"] or "")
         if o:
             per[p][o.group(1)] += 1
@@ -172,12 +172,13 @@ def main():
                          if b["date"] >= cutoff and b["verdict"] != "참고"]
 
     # 미국 후보: 판단은 inputs, 가격·밸류에이션은 market_snapshot 의 수집 함수로 새로 가져온다
+    # Yahoo 비율 API가 비면 inputs 에 적은 자체 계산값(per·pcr·psr)을 쓴다
     us = []
     for c in inp.get("us_candidates", []):
         r = ms.stock_row(c["ticker"])
         price = r.get("price")
-        us.append({**c, "price": price, "from_high": r.get("from_high"), "per": r.get("per") and round(r["per"], 1),
-                   "pcr": r.get("pcr") and round(r["pcr"], 1), "psr": r.get("psr") and round(r["psr"], 1),
+        us.append({**c, "price": price, "from_high": r.get("from_high"), "per": round(r["per"], 1) if r.get("per") else c.get("per"),
+                   "pcr": round(r["pcr"], 1) if r.get("pcr") else c.get("pcr"), "psr": round(r["psr"], 1) if r.get("psr") else c.get("psr"),
                    "price_krw": krw(price, "USD"), "buy1_krw": krw(c["buy1"], "USD"),
                    "zone": ("1차 구간 안" if price and price <= c["buy1"] else "1차 구간 위") if price else "-"})
     ds["us_candidates"] = us
